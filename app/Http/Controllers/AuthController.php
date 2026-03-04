@@ -24,7 +24,7 @@ class AuthController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Registration successful',
+                'message' => 'Pendaftaran berhasil',
                 'data' => [
                     'user' => [
                         'id' => $user->id,
@@ -38,7 +38,7 @@ class AuthController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Registration failed: '.$e->getMessage(),
+                'message' => 'Pendaftaran gagal: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -50,7 +50,7 @@ class AuthController extends Controller
         if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Invalid credentials',
+                'message' => 'Email atau password salah',
             ], 401);
         }
 
@@ -58,7 +58,7 @@ class AuthController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Login successful',
+            'message' => 'Login berhasil',
             'data' => [
                 'user' => [
                     'id' => $user->id,
@@ -68,5 +68,13 @@ class AuthController extends Controller
                 ],
             ],
         ], 200)->cookie('auth_token', $token, 60 * 24 * 7, '/', null, false, true); // HttpOnly Cookie
+    }
+
+    public function logout(): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'message' => 'Berhasil keluar',
+        ], 200)->withoutCookie('auth_token');
     }
 }

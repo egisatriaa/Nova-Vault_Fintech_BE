@@ -38,7 +38,7 @@ class TopupService
                 'status' => 'success',
                 'reference_code' => 'TRX-TP-'.date('YmdHis').'-'.Str::random(6),
                 'idempotency_key' => $idempotencyKey,
-                'description' => 'Topup Wallet IDR '.number_format($amount, 0, ',', '.'),
+                'description' => 'Topup Saldo IDR '.number_format($amount, 0, ',', '.'),
             ]);
 
             // 4. Update User Wallet (Credit external funding)
@@ -51,7 +51,7 @@ class TopupService
                 'entry_type' => 'credit',
                 'amount' => $amount,
                 'balance_after' => $userWallet->balance,
-                'description' => 'Topup receive',
+                'description' => 'Penerimaan Topup',
             ]);
 
             return $transaction;

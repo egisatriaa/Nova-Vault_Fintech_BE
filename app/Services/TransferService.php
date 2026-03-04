@@ -26,7 +26,7 @@ class TransferService
         }
 
         if ($sender->account_number === $toAccountNumber) {
-            throw new Exception('Cannot transfer to yourself.');
+            throw new Exception('Tidak dapat mentransfer ke diri sendiri.');
         }
 
         $receiver = User::where('account_number', $toAccountNumber)->firstOrFail();
@@ -47,7 +47,7 @@ class TransferService
 
             // Balance Check
             if ($senderWallet->balance < $amount) {
-                throw new Exception('Insufficient balance.');
+                throw new Exception('Saldo tidak mencukupi.');
             }
 
             // Create Transaction record
@@ -58,7 +58,7 @@ class TransferService
                 'status' => 'success',
                 'reference_code' => 'TRX-TR-'.date('YmdHis').'-'.Str::random(6),
                 'idempotency_key' => $idempotencyKey,
-                'description' => $description ?? 'Transfer to '.$receiver->username,
+                'description' => $description ?? 'Transfer ke '.$receiver->username,
             ]);
 
             // Update Sender Wallet (Debit)
@@ -71,7 +71,7 @@ class TransferService
                 'entry_type' => 'debit',
                 'amount' => $amount,
                 'balance_after' => $senderWallet->balance,
-                'description' => 'Transfer outbound to '.$receiver->username,
+                'description' => 'Transfer keluar ke '.$receiver->username,
             ]);
 
             // Update Receiver Wallet (Credit)
@@ -84,7 +84,7 @@ class TransferService
                 'entry_type' => 'credit',
                 'amount' => $amount,
                 'balance_after' => $receiverWallet->balance,
-                'description' => 'Transfer inbound from '.$sender->username,
+                'description' => 'Transfer masuk dari '.$sender->username,
             ]);
 
             return $transaction;

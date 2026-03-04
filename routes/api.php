@@ -16,6 +16,7 @@ Route::middleware('auth:sanctum')->group(function () {
         ]);
     });
 
+    Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/wallet', [WalletController::class, 'getBalance']);
     Route::post('/topup', [App\Http\Controllers\TopupController::class, 'process']);
     Route::post('/transfer', [App\Http\Controllers\TransferController::class, 'process']);

@@ -27,7 +27,7 @@ class TopupController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Topup successful',
+                'message' => 'Topup berhasil',
                 'data' => [
                     'transaction' => [
                         'id' => $transaction->id,
@@ -40,7 +40,7 @@ class TopupController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Topup failed: '.$e->getMessage(),
+                'message' => 'Topup gagal: '.$e->getMessage(),
             ], 500);
         }
     }

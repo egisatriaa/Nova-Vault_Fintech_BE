@@ -26,4 +26,22 @@ class TopupRequest extends FormRequest
             'idempotency_key' => 'required|uuid',
         ];
     }
+
+    public function messages(): array
+    {
+        return [
+            'amount.required' => 'Nominal top-up wajib diisi.',
+            'amount.integer' => 'Nominal top-up harus berupa angka.',
+            'amount.min' => 'Minimum top-up adalah Rp 10.000.',
+            'idempotency_key.required' => 'Terjadi kesalahan sistem (ID key required).',
+            'idempotency_key.uuid' => 'Terjadi kesalahan sistem (ID key invalid).',
+        ];
+    }
+
+    public function attributes(): array
+    {
+        return [
+            'amount' => 'nominal',
+        ];
+    }
 }

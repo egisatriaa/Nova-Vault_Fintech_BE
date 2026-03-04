@@ -166,7 +166,7 @@ _Catatan QA: Agar bisa diuji, Anda diharuskan mendaftar (Register) 1 Akun kedua 
 ### Skenario 5.2: Rollback / Saldo Tidak Cukup (Negative)
 
 - **Payload:** `"amount": 999999` (Lebih besar dari sisa saldo 35000). Generate Idempotency baru.
-- **Expected Result:** Proses _gagal_ memotong uang maupun menambahkan uang target (Rollback). Hasil API: HTTP `500 Server Error` (_Insufficient balance_).
+- **Expected Result:** Proses _gagal_ memotong uang maupun menambahkan uang target (Rollback). Hasil API: HTTP `400 Bad Request` (_Insufficient balance_).
 
 ### Skenario 5.3: Transaksi ke Akun Yang Tidak Ada (Negative)
 
