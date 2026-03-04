@@ -31,7 +31,7 @@ class TransferController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Transfer successful',
+                'message' => 'Transfer berhasil',
                 'data' => [
                     'transaction' => [
                         'id' => $transaction->id,
@@ -43,11 +43,11 @@ class TransferController extends Controller
             ], 200);
 
         } catch (Exception $e) {
-            $statusCode = $e->getMessage() === 'Insufficient balance.' ? 400 : 500;
+            $statusCode = $e->getMessage() === 'Saldo tidak mencukupi.' ? 400 : 500;
 
             return response()->json([
                 'success' => false,
-                'message' => 'Transfer failed: '.$e->getMessage(),
+                'message' => 'Transfer gagal: '.$e->getMessage(),
             ], $statusCode);
         }
     }

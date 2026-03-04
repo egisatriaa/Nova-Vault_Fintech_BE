@@ -30,4 +30,33 @@ class RegisterRequest extends FormRequest
             'pin' => 'required|string|digits:6',
         ];
     }
+
+    public function messages(): array
+    {
+        return [
+            'full_name.required' => 'Nama lengkap wajib diisi.',
+            'username.required' => 'Username wajib diisi.',
+            'username.unique' => 'Username sudah digunakan.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah terdaftar.',
+            'phone.unique' => 'Nomor telepon sudah terdaftar.',
+            'password.required' => 'Password wajib diisi.',
+            'password.min' => 'Password minimal 8 karakter.',
+            'pin.required' => 'PIN wajib diisi.',
+            'pin.digits' => 'PIN harus terdiri dari 6 angka.',
+        ];
+    }
+
+    public function attributes(): array
+    {
+        return [
+            'full_name' => 'nama lengkap',
+            'username' => 'username',
+            'email' => 'email',
+            'phone' => 'nomor telepon',
+            'password' => 'kata sandi',
+            'pin' => 'PIN',
+        ];
+    }
 }
