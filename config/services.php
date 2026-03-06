@@ -24,6 +24,15 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'mailtrap' => [
+        'host' => env('MAILTRAP_HOST', 'sandbox.smtp.mailtrap.io'),
+        'port' => env('MAILTRAP_PORT', 2525),
+        'username' => env('MAILTRAP_USERNAME'),
+        'password' => env('MAILTRAP_PASSWORD'),
+        'api_token' => env('MAILTRAP_API_TOKEN'),
+        'inbox_id' => env('MAILTRAP_INBOX_ID'),
+    ],
+
     'resend' => [
         'key' => env('RESEND_KEY'),
     ],

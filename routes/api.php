@@ -22,3 +22,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/transfer', [App\Http\Controllers\TransferController::class, 'process']);
     Route::get('/transactions', [App\Http\Controllers\TransactionController::class, 'index']);
 });
+
+Route::post('/midtrans/notification', [App\Http\Controllers\MidtransWebhookController::class, 'handle']);

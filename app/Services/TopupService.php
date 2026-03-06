@@ -12,49 +12,77 @@ use Illuminate\Support\Str;
 class TopupService
 {
     /**
-     * Process a top-up transaction securely using database transactions and row locking.
+     * Process a top-up transaction using Midtrans Snap.
      *
      * @param  float|int  $amount
      *
      * @throws \Exception
      */
-    public function processTopup(User $user, $amount, string $idempotencyKey): ?Transaction
+    public function processTopup(User $user, $amount, string $idempotencyKey): array
     {
         // 1. Double spend / Idempotency check
         $existing = Transaction::where('idempotency_key', $idempotencyKey)->first();
         if ($existing) {
-            return $existing; // Return the explicitly handled identical request
+            // If already has snap_token, return it. Otherwise, return the transaction.
+            return [
+                'transaction' => $existing,
+                'snap_token' => $existing->snap_token ?? null
+            ];
         }
 
         return DB::transaction(function () use ($user, $amount, $idempotencyKey) {
-            // 2. Fetch target user wallet with FOR UPDATE lock
-            $userWallet = Wallet::where('user_id', $user->id)->lockForUpdate()->firstOrFail();
+            $referenceCode = 'TRX-TP-'.date('YmdHis').'-'.Str::random(6);
 
-            // 3. Create Transaction record
+            // 2. Create Transaction record with 'pending' status
             $transaction = Transaction::create([
                 'user_id' => $user->id,
                 'type' => 'topup',
                 'amount' => $amount,
-                'status' => 'success',
-                'reference_code' => 'TRX-TP-'.date('YmdHis').'-'.Str::random(6),
+                'status' => 'pending', // Waiting for payment
+                'reference_code' => $referenceCode,
                 'idempotency_key' => $idempotencyKey,
                 'description' => 'Topup Saldo IDR '.number_format($amount, 0, ',', '.'),
             ]);
 
-            // 4. Update User Wallet (Credit external funding)
-            $userWallet->balance += $amount;
-            $userWallet->save();
+            // 3. Configure Midtrans
+            \Midtrans\Config::$serverKey = config('midtrans.server_key');
+            \Midtrans\Config::$isProduction = config('midtrans.is_production');
+            \Midtrans\Config::$isSanitized = config('midtrans.is_sanitized');
+            \Midtrans\Config::$is3ds = config('midtrans.is_3ds');
 
-            LedgerEntry::create([
-                'transaction_id' => $transaction->id,
-                'wallet_id' => $userWallet->id,
-                'entry_type' => 'credit',
-                'amount' => $amount,
-                'balance_after' => $userWallet->balance,
-                'description' => 'Penerimaan Topup',
-            ]);
+            // 4. Create Midtrans Snap Token
+            $params = [
+                'transaction_details' => [
+                    'order_id' => $referenceCode,
+                    'gross_amount' => (int) $amount,
+                ],
+                'customer_details' => [
+                    'first_name' => $user->name,
+                    'email' => $user->email,
+                ],
+                'callbacks' => [
+                    'finish' => config('app.frontend_url') . '/dashboard?status=success',
+                ],
+                'expiry' => [
+                    'unit' => 'minutes',
+                    'duration' => 60
+                ]
+            ];
 
-            return $transaction;
+            // Use override notification URL to handle shared account issue
+            if (config('midtrans.notification_url')) {
+                \Midtrans\Config::$overrideNotifUrl = config('midtrans.notification_url');
+            }
+
+            $snapToken = \Midtrans\Snap::getSnapToken($params);
+
+            // Store snap token in transaction for recovery
+            $transaction->update(['snap_token' => $snapToken]);
+
+            return [
+                'transaction' => $transaction,
+                'snap_token' => $snapToken
+            ];
         });
     }
 }

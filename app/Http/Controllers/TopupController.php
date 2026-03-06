@@ -19,7 +19,7 @@ class TopupController extends Controller
     {
         try {
             $user = $request->user();
-            $transaction = $this->topupService->processTopup(
+            $result = $this->topupService->processTopup(
                 $user,
                 $request->amount,
                 $request->idempotency_key
@@ -27,14 +27,15 @@ class TopupController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Topup berhasil',
+                'message' => 'Silakan lanjutkan pembayaran',
                 'data' => [
                     'transaction' => [
-                        'id' => $transaction->id,
-                        'reference_code' => $transaction->reference_code,
-                        'amount' => $transaction->amount,
-                        'status' => $transaction->status,
+                        'id' => $result['transaction']->id,
+                        'reference_code' => $result['transaction']->reference_code,
+                        'amount' => $result['transaction']->amount,
+                        'status' => $result['transaction']->status,
                     ],
+                    'snap_token' => $result['snap_token'],
                 ],
             ], 200);
         } catch (\Exception $e) {

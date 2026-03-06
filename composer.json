@@ -9,7 +9,10 @@
         "php": "^8.2",
         "laravel/framework": "^12.0",
         "laravel/sanctum": "^4.0",
-        "laravel/tinker": "^2.10.1"
+        "laravel/tinker": "^2.10.1",
+        "midtrans/midtrans-php": "^2.6",
+        "symfony/http-client": "^7.4",
+        "symfony/mailtrap-mailer": "^7.4"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
@@ -71,5 +74,11 @@
         }
     },
     "minimum-stability": "dev",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "repositories": {
+        "packagist": {
+            "type": "composer",
+            "url": "http://packagist.org"
+        }
+    }
 }

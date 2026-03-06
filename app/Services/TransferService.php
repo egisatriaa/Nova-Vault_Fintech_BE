@@ -6,6 +6,7 @@ use App\Models\LedgerEntry;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Models\Wallet;
+use App\Notifications\TransferNotification;
 use Exception;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -86,6 +87,10 @@ class TransferService
                 'balance_after' => $receiverWallet->balance,
                 'description' => 'Transfer masuk dari '.$sender->username,
             ]);
+
+            // Dispatch Notifications
+            $sender->notify(new TransferNotification($transaction, 'sender', $receiver));
+            $receiver->notify(new TransferNotification($transaction, 'receiver', $sender));
 
             return $transaction;
         });
