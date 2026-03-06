@@ -1,66 +1,123 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# 🏦 Nova Wallet Backend
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Nova Wallet adalah aplikasi Financial Technology (FinTech) berbasis E-Wallet yang berfokus pada **Transaction Integrity, Security, dan ACID Compliance**. Backend ini dibangun menggunakan **Laravel 12.x** dengan prinsip arsitektur yang menjamin keamanan saldo pengguna dan standar aplikasi finansial profesional.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## 📌 1. Scope & Core Features
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### 🔐 A. Authentication (Laravel Sanctum)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Sistem menggunakan autentikasi berbasis token dari **Laravel Sanctum**. Login dan Register akan menghasilkan Sanctum Token yang wajib disertakan pada request selanjutnya.
 
-## Learning Laravel
+**Strict Validation Rules:**
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- **Email:** Wajib berformat valid (contoh sistem menolak format seperti `user@`).
+- **Password:** Minimal 8 karakter (`min:8`).
+- **Username:** Wajib bersifat unik. Sistem menolak nama pengguna yang sudah terdaftar.
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+### 💰 B. Wallet Core Endpoints
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Semua endpoint finansial dilindungi dengan middleware `auth:sanctum`. Akses secara ketat dibatasi berdasarkan `user_id` pemilik token (User A tidak dapat melihat saldo atau mutasi User B).
 
-## Laravel Sponsors
+| Method | Endpoint            | Deskripsi                                                                                   |
+| ------ | ------------------- | ------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/wallet`       | Melihat saldo saat ini (difilter sesuai pengguna login).                                    |
+| `POST` | `/api/topup`        | Menambahkan saldo melalui payment gateway.                                                  |
+| `POST` | `/api/transfer`     | Memindahkan saldo ke user lain berdasarkan nomor rekening (`account_number`).               |
+| `GET`  | `/api/transactions` | Melihat riwayat mutasi (uang masuk & keluar) secara kronologis untuk pengguna bersangkutan. |
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+---
 
-### Premium Partners
+## 🛡 2. Security & Application Logic Requirements
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+### Database Transactions & ACID Compliance
 
-## Contributing
+Fitur Transfer dan Top-Up secara ketat dibungkus dalam blok `DB::transaction()`. Saat proses **Transfer** berlangsung, pemotongan saldo pengirim, penambahan saldo penerima, dan riwayat ledger _semuanya_ harus berhasil.
+**Requirement:** Jika saldo pengirim terpotong tetapi karena suatu kegagalan / masalah jaringan uang tersebut gagal masuk ke penerima, maka sistem akan secara otomatis memicu fungsi **Rollback** mengembalikan saldo awal pengirim.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### Strict Validation (Cegah Exploitasi)
 
-## Code of Conduct
+Sistem Mencegah berbagai macam kecurangan finansial:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+- Saldo **tidak boleh minus** (Double-entry accounting / unsigned bigint database design).
+- **Validasi Nominal Transfer / Top-Up:**
+    - Menolak _string_ huruf (`abc`), mengembalikan pesan: _“Nominal harus berupa angka.”_
+    - Menolak request kosong (`""`), mengembalikan pesan: _“Nominal tidak boleh kosong.”_
+    - Menolak simbol non-angka (seperti titik desimal/koma/kurung). Nominal diawasi agar bernilai bilangan bulat asli (_integer_).
+    - Menolak _negative input_ (Top-up/Transfer nominal negatif).
+    - Terdapat limitasi untuk mencegah transfer over-limit dengan pesan: _“Nominal melebihi batas maksimum transaksi.”_
+- Secara sistem arsitektur, **Tombol Submit (Frontend)** maupun Controller **tidak akan memproses transaksi** atau menyimpan data ke database jika gagal melewati validasi _FormRequest_.
 
-## Security Vulnerabilities
+### Pessimistic Locking & Idempotency
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+- Menggunakan `lockForUpdate()` untuk mencegah _Race Condition_ (menghindari fenomena _Double Spending_ bila pengguna secara jahat nge-spam request secara bersamaan).
+- Menerapkan `idempotency_key` (berbasis `UUID`) untuk mengidentifikasi request duplikat jika terjadi kendala jaringan (API mencegah penyimpanan _Double Entry_ pada mutasi).
 
-## License
+---
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## ⚡ 3. 3rd-Party Integrations (Mail & Payment)
+
+### 📧 Mail Notifications (Mailtrap HTTP API)
+
+Proyek ini mengimplementasikan notifikasi email mandiri menggunakan **Mailtrap Sandbox API**.
+Setiap kali terjadi proses _Top-Up_ yang dikonfirmasi atau _Transfer_ berhasil, Backend akan me-manggil API Mailtrap melalui HTTP Client (`Http::withToken()`) untuk segera mengirim notifikasi mutasi/invoice tanpa nge-block eksekusi sistem (berbayar SMTP limit ISP lokal dilewati menggunakan akses HTTP API Token).
+
+### 💳 Payment Gateway (Midtrans Sandbox)
+
+Layanan Top-Up dan aliran uang eksternal menggunakan **Midtrans Sandbox**.
+Setiap request `POST /api/topup` akan di-hubungkan dengan API Midtrans (via Snap Server Key) untuk menghasilkan URL Pembayaran. Setelah pembayaran dikonfirmasi, Midtrans menembak Webhook ke sistem Nova-Wallet guna menyelesaikan siklus transaksi (menambah _balance_).
+
+---
+
+## 🚨 4. HTTP Standard Error Handlings
+
+API merespons format standar saat terjadi kegagalan:
+
+- **`400 Bad Request`**: Terjadi ketika pelanggaran bisnis terdeteksi (Misal: Saldo tidak cukup untuk transfer / Rekening tujuan sama dengan pengirim).
+- **`401 Unauthorized`**: Pengguna belum terautentikasi (Token Sanctum tidak valid/hilang).
+- **`422 Unprocessable Entity`**: Terjadi apabila validasi Input gagal.
+
+**Format Error Response JSON:** (Detail error dijabarkan dengan spesifik dan terstruktur)
+
+```json
+{
+    "success": false,
+    "message": "Validasi Gagal",
+    "errors": {
+        "amount": [
+            "Nominal tidak boleh kosong.",
+            "Nominal harus berupa angka integer."
+        ]
+    }
+}
+```
+
+---
+
+## 🚀 5. Quick Setup & Installation
+
+1. Clone repository backend dan jalankan installasi paket:
+    ```bash
+    composer install
+    ```
+2. Setup environment (pastikan mengisi credential `Midtrans` & `Mailtrap`):
+    ```bash
+    cp .env.example .env
+    php artisan key:generate
+    ```
+3. Konfigurasi Database (MySQL/SQLite) dan Execute Logics:
+    ```bash
+    php artisan migrate:fresh --seed
+    ```
+4. Jalankan Service Server:
+    ```bash
+    php artisan serve
+    ```
+    _Note: Pada saat lokal jangan lupa untuk menyalakan NGROK/Expose untuk Midtrans Webhooks (jika diperlukan)._
+
+---
+
+### _Performance Note: Mengatasi N+1 Queries Problem_
+
+Sistem ini dengan sengaja mengoptimalkan pemanggilan Database dalam memproses histori transaksi dengan menggunakan standar _Eager Loading_ `->with(['sender', 'receiver'])`. Hal ini berhasil meringankan beban puluhan query (`N+1`) yang biasanya sering dijumpai ketika developer mengambil relasi data `user` penerima saat menampilkan puluhan baris _Transactions Array_.

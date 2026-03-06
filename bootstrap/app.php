@@ -14,6 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->validateCsrfTokens(except: [
+            'api/midtrans/notification',
+        ]);
         $middleware->api(prepend: [
             \App\Http\Middleware\HandleAuthCookie::class,
             \Illuminate\Http\Middleware\HandleCors::class,
